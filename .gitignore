@@ -1,0 +1,17 @@
+# Build artifacts & fetched third-party dependencies
+build/
+vendor/
+
+# Local device captures, GATT dumps & discovery reports (may contain personal identifiers)
+*.json
+*.pklg
+*.tar.gz
+*.tgz
+*.pcap
+*.pcapng
+
+# Python & macOS
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store

@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fitbit Air · Mac Controller</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --card: #131823;
+    --card2: #192030;
+    --border: rgba(255,255,255,0.08);
+    --text: #eef2ff;
+    --muted: #8b95ad;
+    --accent: #38bdf8;
+    --pink: #fb7185;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --purple: #a78bfa;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+    background: radial-gradient(circle at 15% 10%, #172138 0%, var(--bg) 55%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; margin-bottom: 22px; flex-wrap: wrap;
+  }
+  .title { display: flex; align-items: center; gap: 12px; }
+  .dot {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--amber); box-shadow: 0 0 12px var(--amber);
+    transition: all .25s;
+  }
+  .dot.ok { background: var(--green); box-shadow: 0 0 14px var(--green); }
+  .dot.err { background: var(--pink); box-shadow: 0 0 14px var(--pink); }
+  h1 { font-size: 22px; font-weight: 650; margin: 0; letter-spacing: -0.02em; }
+  .subtitle { font-size: 13px; color: var(--muted); }
+  .pills { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill {
+    background: var(--card); border: 1px solid var(--border);
+    padding: 6px 12px; border-radius: 999px; font-size: 12.5px; color: var(--muted);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .pill strong { color: var(--text); font-weight: 600; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 16px;
+  }
+  .card {
+    background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+    background-color: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 20px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.3);
+  }
+  .span-6 { grid-column: span 6; }
+  .span-12 { grid-column: span 12; }
+  @media (max-width: 820px) { .span-6 { grid-column: span 12; } }
+
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .card-title { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+  .big-val { font-size: 46px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+  .unit { font-size: 16px; color: var(--muted); font-weight: 500; margin-left: 4px; }
+  .row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+
+  canvas {
+    width: 100%; height: 115px; display: block; margin-top: 12px;
+    border-radius: 10px; background: rgba(0,0,0,0.22);
+  }
+
+  .meter-track {
+    height: 14px; border-radius: 999px; background: #0c1018;
+    border: 1px solid var(--border); position: relative; margin: 14px 0 8px; overflow: hidden;
+  }
+  .meter-fill {
+    height: 100%; width: 0%; border-radius: 999px;
+    background: linear-gradient(90deg, #3b82f6, #38bdf8, #34d399);
+    transition: width 0.25s ease;
+  }
+  .meter-marker {
+    position: absolute; top: 0; bottom: 0; width: 3px; background: var(--amber);
+    box-shadow: 0 0 8px var(--amber);
+  }
+
+  .controls { display: grid; gap: 12px; margin-top: 10px; }
+  .ctrl-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 12px; border-radius: 11px; background: var(--card2); border: 1px solid var(--border);
+    font-size: 13.5px;
+  }
+  select, input[type="number"] {
+    background: #0d121c; color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 10px; font-size: 13px;
+  }
+  input[type="range"] { accent-color: var(--accent); width: 150px; }
+  input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; }
+
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  button {
+    background: #1f2a40; color: var(--text); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px; padding: 10px 15px; font-size: 13.5px; font-weight: 600;
+    cursor: pointer; transition: transform .08s, background .15s, border-color .15s;
+  }
+  button:hover { background: #293855; border-color: var(--accent); }
+  button:active { transform: scale(0.97); }
+  button.primary { background: linear-gradient(135deg, #0ea5e9, #6366f1); border: none; }
+  button.primary:hover { filter: brightness(1.1); }
+  button.active-pacer { background: linear-gradient(135deg, #10b981, #059669); border: none; }
+
+  .log {
+    max-height: 210px; overflow-y: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; background: rgba(0,0,0,0.28); border-radius: 10px;
+    padding: 10px 12px; border: 1px solid var(--border);
+  }
+  .log-line { padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,0.04); display: flex; gap: 10px; }
+  .log-ts { color: var(--muted); flex-shrink: 0; }
+  .log-kind { color: var(--accent); width: 64px; flex-shrink: 0; font-weight: 600; }
+  .log-kind.gesture { color: var(--green); }
+  .log-kind.wrist { color: var(--amber); }
+  .log-kind.haptic { color: var(--purple); }
+  .log-kind.error { color: var(--pink); }
+
+  .code-hint {
+    margin-top: 12px; padding: 9px 12px; border-radius: 10px;
+    background: rgba(0,0,0,0.28); border: 1px solid var(--border);
+    font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--muted);
+    overflow-x: auto;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title">
+      <div id="statusDot" class="dot"></div>
+      <div>
+        <h1>Fitbit Air · Mac Controller</h1>
+        <div class="subtitle" id="statusText">Suche Google Fitbit Air…</div>
+      </div>
+    </div>
+    <div class="pills">
+      <div class="pill">DTLS/CoAP: <strong id="dtlsPill">Off</strong></div>
+      <div class="pill">Handgelenk: <strong id="wristPill">—</strong></div>
+      <div class="pill">Akku: <strong id="batPill">—</strong></div>
+      <div class="pill">FW: <strong id="fwPill">—</strong></div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- Hand Proximity / RSSI Gesture Card -->
+    <div class="card span-6">
+      <div class="card-head">
+        <span class="card-title">Hand-Näherung (BLE RSSI · 1 Hz)</span>
+        <span id="hoverBadge" class="pill" style="padding:3px 10px;">Bereit</span>
+      </div>
+      <div class="row">
+        <div><span id="rssiVal" class="big-val" style="color:var(--accent)">—</span><span class="unit">dBm</span></div>
+        <div class="subtitle">Schwellwert: <strong id="thrReadout" style="color:var(--amber)">-39 dBm</strong></div>
+      </div>
+      <div class="meter-track">
+        <div id="rssiFill" class="meter-fill"></div>
+        <div id="rssiMarker" class="meter-marker" style="left:70%"></div>
+      </div>
+      <canvas id="rssiChart" width="520" height="115"></canvas>
+      <div class="btn-row">
+        <button onclick="calibrateHover()">📍 Aktuelle Position als Hover setzen</button>
+        <button onclick="testCurrentAction()">▶ Aktion testen</button>
+      </div>
+    </div>
+
+    <!-- Live Heart Rate Card -->
+    <div class="card span-6">
+      <div class="card-head">
+        <span class="card-title">Live-Herzfrequenz (0x2A37 · 1 Hz)</span>
+        <span class="subtitle">Direkt per BLE · 0 Cloud</span>
+      </div>
+      <div class="row">
+        <div><span id="bpmVal" class="big-val" style="color:var(--pink)">—</span><span class="unit">BPM</span></div>
+        <div class="subtitle" id="bpmRange">Min/Max: —</div>
+      </div>
+      <canvas id="hrChart" width="520" height="115"></canvas>
+      <div class="btn-row">
+        <button class="primary" onclick="sendBuzz('tap')">📳 Single Tap</button>
+        <button class="primary" onclick="sendBuzz('double')">📳📳 Double Buzz</button>
+        <button onclick="sendBuzz('triple')">🚨 Triple Alert</button>
+        <button id="pacerBtn" onclick="togglePacer()">🫁 Atem-Pacer: Aus</button>
+      </div>
+    </div>
+
+    <!-- Gesture & Automation Rules -->
+    <div class="card span-6">
+      <div class="card-head"><span class="card-title">Hand-Gesten & Mac-Aktionen</span></div>
+      <div class="controls">
+        <div class="ctrl-row">
+          <span>Hand-Hover aktivieren</span>
+          <input id="hoverEnabled" type="checkbox" onchange="saveCfg()" />
+        </div>
+        <div class="ctrl-row">
+          <span>Hover-Schwellwert (<span id="thrLbl">-39</span> dBm)</span>
+          <input id="hoverThreshold" type="range" min="-60" max="-25" step="1" value="-39"
+                 oninput="document.getElementById('thrLbl').textContent=this.value" onchange="saveCfg()" />
+        </div>
+        <div class="ctrl-row">
+          <span>Aktion bei Hand-Hover</span>
+          <select id="hoverAction" onchange="saveCfg()">
+            <option value="mute_toggle">🔇 System-Ton Mute / Unmute</option>
+            <option value="play_pause">⏯️ Play / Pause (Spotify / Musik)</option>
+            <option value="next_slide">➡️ Nächste Folie (Pfeil rechts)</option>
+            <option value="prev_slide">⬅️ Vorherige Folie (Pfeil links)</option>
+            <option value="volume_up">🔊 Lauter (+10%)</option>
+            <option value="volume_down">🔉 Leiser (-10%)</option>
+            <option value="notification">💬 macOS-Mitteilung (Test)</option>
+            <option value="none">⏸️ Nur beobachten</option>
+          </select>
+        </div>
+        <div class="ctrl-row">
+          <span>Haptik-Bestätigung am Handgelenk</span>
+          <input id="hoverHaptic" type="checkbox" onchange="saveCfg()" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Wrist-Off & Bio Triggers -->
+    <div class="card span-6">
+      <div class="card-head"><span class="card-title">Wrist-Off (`wrs-`) & Bio-Trigger</span></div>
+      <div class="controls">
+        <div class="ctrl-row">
+          <span>Wenn Band abgenommen (`wrs-`)</span>
+          <select id="wristOffAction" onchange="saveCfg()">
+            <option value="pause_media">⏸️ Medien pausieren</option>
+            <option value="mute_toggle">🔇 Stummschalten</option>
+            <option value="sleep_display">🔒 Display sperren</option>
+            <option value="notification">💬 Mitteilung anzeigen</option>
+            <option value="none">Nichts tun</option>
+          </select>
+        </div>
+        <div class="ctrl-row">
+          <span>Weggeh-Trigger (RSSI ≤ -64 dBm)</span>
+          <input id="awayEnabled" type="checkbox" onchange="saveCfg()" />
+        </div>
+        <div class="ctrl-row">
+          <span>Puls-Alarm (vibrieren ab BPM)</span>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <input id="hrAlertEnabled" type="checkbox" onchange="saveCfg()" />
+            <input id="hrAlertBpm" type="number" min="70" max="200" value="115" style="width:68px" onchange="saveCfg()" />
+          </div>
+        </div>
+      </div>
+      <div class="code-hint">
+        Terminal/Agent-Buzz: <code>curl -X POST http://127.0.0.1:8765/api/buzz?mode=double</code>
+      </div>
+    </div>
+
+    <!-- Live Event Log -->
+    <div class="card span-12">
+      <div class="card-head">
+        <span class="card-title">Live-Ereignisprotokoll</span>
+        <span class="subtitle">BLE · CoAP · Gesten · Haptik</span>
+      </div>
+      <div id="eventLog" class="log"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let state = null;
+let cfgSynced = false;
+
+function drawSpark(canvasId, points, minV, maxV, color, threshold) {
+  const c = document.getElementById(canvasId);
+  const ctx = c.getContext('2d');
+  const w = c.width, h = c.height;
+  ctx.clearRect(0, 0, w, h);
+
+  if (threshold !== null && threshold !== undefined) {
+    const ty = h - ((threshold - minV) / (maxV - minV)) * (h - 16) - 8;
+    ctx.strokeStyle = 'rgba(251,191,36,0.65)';
+    ctx.setLineDash([5, 5]);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(0, ty); ctx.lineTo(w, ty); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  if (!points || points.length < 2) return;
+  const slice = points.slice(-60);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  slice.forEach((pt, idx) => {
+    const x = (idx / (slice.length - 1)) * (w - 16) + 8;
+    const clamped = Math.max(minV, Math.min(maxV, pt.v));
+    const y = h - ((clamped - minV) / (maxV - minV)) * (h - 16) - 8;
+    if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+}
+
+function render(s) {
+  state = s;
+  const dot = document.getElementById('statusDot');
+  dot.className = 'dot' + (s.dtls_connected ? ' ok' : (s.ble_connected ? '' : ' err'));
+  const labels = {
+    scanning: 'Suche Google Fitbit Air…',
+    connecting: 'Verbinde über BLE…',
+    handshaking: 'Starte DTLS 1.2 + CoAP Handshake…',
+    connected: 'Verbunden · Live BLE + DTLS/CoAP aktiv',
+    ble_only: 'BLE verbunden (DTLS inaktiv)',
+  };
+  document.getElementById('statusText').textContent = labels[s.status] || s.status;
+  document.getElementById('dtlsPill').textContent = s.dtls_connected ? 'Aktiv' : 'Aus';
+  const wMap = { on_wrist: 'Am Handgelenk', off_wrist: 'Abgenommen (wrs-)', unknown: '—' };
+  document.getElementById('wristPill').textContent = wMap[s.wrist_state] || s.wrist_state;
+  document.getElementById('batPill').textContent = s.battery_pct != null ? `${s.battery_pct}% (${s.battery_mv || '?'} mV)` : '—';
+  document.getElementById('fwPill').textContent = s.firmware || '—';
+
+  document.getElementById('bpmVal').textContent = s.bpm != null ? s.bpm : '—';
+  if (s.hr_history && s.hr_history.length) {
+    const vals = s.hr_history.map(p => p.v);
+    document.getElementById('bpmRange').textContent = `Min ${Math.min(...vals)} · Max ${Math.max(...vals)} BPM`;
+    drawSpark('hrChart', s.hr_history, Math.max(40, Math.min(...vals) - 8), Math.max(...vals) + 8, '#fb7185', s.config.hr_alert_enabled ? s.config.hr_alert_bpm : null);
+  }
+
+  document.getElementById('rssiVal').textContent = s.rssi != null ? s.rssi : '—';
+  const thr = s.config.hover_threshold_dbm;
+  document.getElementById('thrReadout').textContent = `${thr} dBm`;
+  const pct = s.rssi != null ? Math.max(0, Math.min(100, ((s.rssi + 80) / 55) * 100)) : 0;
+  const thrPct = Math.max(0, Math.min(100, ((thr + 80) / 55) * 100));
+  document.getElementById('rssiFill').style.width = pct + '%';
+  document.getElementById('rssiMarker').style.left = thrPct + '%';
+
+  const badge = document.getElementById('hoverBadge');
+  if (s.rssi != null && s.rssi >= thr) {
+    badge.textContent = '✨ HOVER ERKANNT';
+    badge.style.color = '#34d399';
+  } else {
+    badge.textContent = s.config.hover_enabled ? 'Bereit' : 'Pausiert';
+    badge.style.color = '#8b95ad';
+  }
+  drawSpark('rssiChart', s.rssi_history, -75, -25, '#38bdf8', thr);
+
+  if (!cfgSynced) {
+    cfgSynced = true;
+    document.getElementById('hoverEnabled').checked = s.config.hover_enabled;
+    document.getElementById('hoverThreshold').value = s.config.hover_threshold_dbm;
+    document.getElementById('thrLbl').textContent = s.config.hover_threshold_dbm;
+    document.getElementById('hoverAction').value = s.config.hover_action;
+    document.getElementById('hoverHaptic').checked = s.config.hover_haptic_confirm;
+    document.getElementById('wristOffAction').value = s.config.wrist_off_action;
+    document.getElementById('awayEnabled').checked = s.config.away_enabled;
+    document.getElementById('hrAlertEnabled').checked = s.config.hr_alert_enabled;
+    document.getElementById('hrAlertBpm').value = s.config.hr_alert_bpm;
+  }
+
+  const pBtn = document.getElementById('pacerBtn');
+  pBtn.textContent = s.config.pacer_enabled ? '🫁 Atem-Pacer: AN (alle 6s)' : '🫁 Atem-Pacer: Aus';
+  pBtn.className = s.config.pacer_enabled ? 'active-pacer' : '';
+
+  const logEl = document.getElementById('eventLog');
+  logEl.innerHTML = (s.event_log || []).map(e =>
+    `<div class="log-line"><span class="log-ts">${e.ts}</span><span class="log-kind ${e.kind}">${e.kind}</span><span>${e.message}</span></div>`
+  ).join('');
+}
+
+async function saveCfg() {
+  const body = {
+    hover_enabled: document.getElementById('hoverEnabled').checked,
+    hover_threshold_dbm: parseInt(document.getElementById('hoverThreshold').value, 10),
+    hover_action: document.getElementById('hoverAction').value,
+    hover_haptic_confirm: document.getElementById('hoverHaptic').checked,
+    wrist_off_action: document.getElementById('wristOffAction').value,
+    away_enabled: document.getElementById('awayEnabled').checked,
+    hr_alert_enabled: document.getElementById('hrAlertEnabled').checked,
+    hr_alert_bpm: parseInt(document.getElementById('hrAlertBpm').value, 10),
+  };
+  await fetch('/api/config', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+}
+
+async function calibrateHover() {
+  if (!state || state.rssi == null) return;
+  const val = Math.max(-60, Math.min(-25, state.rssi - 2));
+  document.getElementById('hoverThreshold').value = val;
+  document.getElementById('thrLbl').textContent = val;
+  await saveCfg();
+}
+
+async function sendBuzz(mode) {
+  await fetch(`/api/buzz?mode=${mode}`, { method: 'POST' });
+}
+
+async function togglePacer() {
+  if (!state) return;
+  await fetch('/api/config', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ pacer_enabled: !state.config.pacer_enabled })
+  });
+}
+
+async function testCurrentAction() {
+  const act = document.getElementById('hoverAction').value;
+  await fetch(`/api/test-action?action=${encodeURIComponent(act)}`, { method: 'POST' });
+}
+
+function connectWS() {
+  const ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onmessage = (ev) => render(JSON.parse(ev.data));
+  ws.onclose = () => setTimeout(connectWS, 1500);
+}
+connectWS();
+</script>
+</body>
+</html>
